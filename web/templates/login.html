@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Login — AgeGate{% endblock %}
+{% block body %}
+<div class="login">
+    <div class="login__box">
+        <div class="login__title">🔒 AgeGate Dashboard</div>
+        <div class="login__subtitle">Enter your server's API key to access the dashboard.</div>
+
+        {% if error %}
+        <div class="login__error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="/login">
+            <div class="form-group">
+                <label for="api_key">API Key</label>
+                <input type="password" id="api_key" name="api_key" class="form-input" placeholder="ag_..." required autocomplete="off">
+            </div>
+            <button type="submit" class="btn btn--primary">Log In</button>
+        </form>
+
+        <div style="margin-top: 24px; font-size: 13px; color: var(--text-muted);">
+            <p>To get your API key, use the <code>/get-api-key</code> command in your Discord server.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}User {{ user_id }} — AgeGate{% endblock %}
+{% block body %}
+<div class="layout">
+    <nav class="layout__nav">
+        <a href="/dashboard" class="layout__nav-brand">🔒 AgeGate</a>
+        <div class="layout__nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/dashboard/search">Search</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+
+    <h2 style="margin-bottom: 24px;">User <code>{{ user_id }}</code></h2>
+
+    {% if verification %}
+    <div class="card">
+        <div class="card__title">Verification</div>
+        <div class="detail-grid">
+            <div class="detail-field">
+                <div class="detail-field__label">Status</div>
+                <div class="detail-field__value"><span class="badge badge--green">Verified</span></div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">Verified At</div>
+                <div class="detail-field__value">{{ verification.verified_at[:19] }}</div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">Age Detected</div>
+                <div class="detail-field__value">{{ verification.age_detected or '—' }}</div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">DOB Extracted</div>
+                <div class="detail-field__value">{{ verification.dob_extracted or '—' }}</div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">Tamper Score</div>
+                <div class="detail-field__value">{{ "%.4f"|format(verification.tamper_score or 0) }}</div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">OCR Confidence</div>
+                <div class="detail-field__value">{{ "%.1f"|format((verification.confidence or 0) * 100) }}%</div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">Image Hash</div>
+                <div class="detail-field__value" style="font-size: 11px; word-break: break-all;">{{ verification.image_hash or '—' }}</div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">Flags</div>
+                <div class="detail-field__value">{{ verification.flags or '[]' }}</div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card"><div class="card__title">Verification</div><p style="color: var(--text-muted);">No verification record found.</p></div>
+    {% endif %}
+
+    {% if agreement %}
+    <div class="card">
+        <div class="card__title">Agreement</div>
+        <div class="detail-grid">
+            <div class="detail-field">
+                <div class="detail-field__label">Agreement ID</div>
+                <div class="detail-field__value"><a href="/dashboard/agreement/{{ agreement.agreement_id }}">{{ agreement.agreement_id }}</a></div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">Status</div>
+                <div class="detail-field__value">
+                    {% if agreement.revoked %}
+                    <span class="badge badge--red">Revoked</span>
+                    {% else %}
+                    <span class="badge badge--green">Active</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">Signed At</div>
+                <div class="detail-field__value">{{ agreement.signed_at[:19] }}</div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">Version</div>
+                <div class="detail-field__value">{{ agreement.version }}</div>
+            </div>
+            <div class="detail-field">
+                <div class="detail-field__label">Document Hash</div>
+                <div class="detail-field__value hash-display">{{ agreement.document_hash }}</div>
+            </div>
+            {% if agreement.revoked %}
+            <div class="detail-field">
+                <div class="detail-field__label">Revoked At</div>
+                <div class="detail-field__value">{{ agreement.revoked_at or '—' }}</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="card"><div class="card__title">Agreement</div><p style="color: var(--text-muted);">No agreement signed.</p></div>
+    {% endif %}
+
+    {% if guilds %}
+    <div class="card">
+        <div class="card__title">Server Memberships ({{ guilds|length }})</div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Guild ID</th><th>Server Name</th><th>Joined</th></tr></thead>
+                <tbody>
+                    {% for g in guilds %}
+                    <tr>
+                        <td><code>{{ g.guild_id }}</code></td>
+                        <td>{{ g.guild_name }}</td>
+                        <td>{{ g.joined_at[:10] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if audit %}
+    <div class="card">
+        <div class="card__title">Audit Trail</div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Timestamp</th><th>Action</th><th>Details</th></tr></thead>
+                <tbody>
+                    {% for e in audit %}
+                    <tr>
+                        <td style="white-space: nowrap;">{{ e.timestamp[:16] }}</td>
+                        <td><span class="badge badge--blurple">{{ e.action }}</span></td>
+                        <td>{{ e.details or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <footer class="footer">AgeGate Verification System</footer>
+</div>
+{% endblock %}

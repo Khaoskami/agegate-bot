@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AgeGate{% endblock %}
+{% block body %}
+<div class="layout">
+    <nav class="layout__nav">
+        <a href="/dashboard" class="layout__nav-brand">🔒 AgeGate</a>
+        <div class="layout__nav-links">
+            <span style="color: var(--text-muted); font-size: 13px;">{{ session.guild_name }}</span>
+            <a href="/dashboard/search">Search</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        {% if session.get('is_master') %}
+        <div class="card">
+            <div class="card__title">Total Verifications</div>
+            <div class="card__value card__value--green">{{ stats.total_verifications }}</div>
+        </div>
+        <div class="card">
+            <div class="card__title">Active Agreements</div>
+            <div class="card__value card__value--blurple">{{ stats.total_agreements }}</div>
+        </div>
+        <div class="card">
+            <div class="card__title">Connected Servers</div>
+            <div class="card__value">{{ stats.total_guilds }}</div>
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card__title">Verified Members</div>
+            <div class="card__value card__value--green">{{ stats.total_verified }}</div>
+        </div>
+        <div class="card">
+            <div class="card__title">With Agreement</div>
+            <div class="card__value card__value--blurple">{{ stats.with_agreement }}</div>
+        </div>
+        <div class="card">
+            <div class="card__title">Agreement Rate</div>
+            <div class="card__value card__value--amber">
+                {% if stats.total_verified > 0 %}
+                {{ "%.0f"|format(stats.with_agreement / stats.total_verified * 100) }}%
+                {% else %}
+                0%
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if not session.get('is_master') %}
+    <!-- Members Table -->
+    <div class="card">
+        <div class="card__title">Verified Members</div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Username</th>
+                        <th>Age</th>
+                        <th>Verified</th>
+                        <th>Agreement</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in members %}
+                    <tr>
+                        <td><code>{{ m.user_id }}</code></td>
+                        <td>{{ m.guild_name }}</td>
+                        <td>{{ m.age_detected or '—' }}</td>
+                        <td>{{ m.verified_at[:10] if m.verified_at else '—' }}</td>
+                        <td>
+                            {% if m.agreement_id %}
+                            <a href="/dashboard/agreement/{{ m.agreement_id }}">
+                                <span class="badge badge--green">Signed</span>
+                            </a>
+                            {% else %}
+                            <span class="badge badge--amber">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td><a href="/dashboard/user/{{ m.user_id }}">View</a></td>
+                    </tr>
+                    {% endfor %}
+                    {% if not members %}
+                    <tr><td colspan="6" style="color: var(--text-muted); text-align: center;">No verified members yet.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Audit Log -->
+    <div class="card">
+        <div class="card__title">Recent Audit Log</div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Action</th>
+                        <th>User</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in audit %}
+                    <tr>
+                        <td style="white-space: nowrap;">{{ e.timestamp[:16] }}</td>
+                        <td><span class="badge badge--blurple">{{ e.action }}</span></td>
+                        <td>
+                            {% if e.user_id %}
+                            <a href="/dashboard/user/{{ e.user_id }}"><code>{{ e.user_id }}</code></a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ e.details or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% if not audit %}
+                    <tr><td colspan="4" style="color: var(--text-muted); text-align: center;">No audit entries.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- API Reference -->
+    <div class="card">
+        <div class="card__title">API Reference</div>
+        <div class="api-ref">
+            <p style="margin-bottom: 12px;">All endpoints require <code>X-API-Key</code> header.</p>
+            <table class="table">
+                <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td>GET</td><td><code>{{ base_url }}/api/v1/status</code></td><td>Service status</td></tr>
+                    <tr><td>GET</td><td><code>{{ base_url }}/api/v1/user/{id}</code></td><td>Full user record</td></tr>
+                    <tr><td>GET</td><td><code>{{ base_url }}/api/v1/agreement/{id}</code></td><td>Agreement with full text</td></tr>
+                    <tr><td>GET</td><td><code>{{ base_url }}/api/v1/guild/members</code></td><td>Guild verified members</td></tr>
+                    <tr><td>GET</td><td><code>{{ base_url }}/api/v1/guild/stats</code></td><td>Guild statistics</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer class="footer">AgeGate Verification System</footer>
+</div>
+{% endblock %}

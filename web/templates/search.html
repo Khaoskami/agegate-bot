@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Search — AgeGate{% endblock %}
+{% block body %}
+<div class="layout">
+    <nav class="layout__nav">
+        <a href="/dashboard" class="layout__nav-brand">🔒 AgeGate</a>
+        <div class="layout__nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+
+    <h2 style="margin-bottom: 24px;">Search</h2>
+
+    <form method="GET" action="/dashboard/search" class="search-bar">
+        <input type="text" name="q" class="form-input" placeholder="User ID, username, or Agreement ID…" value="{{ query }}" autocomplete="off">
+        <button type="submit" class="btn btn--primary" style="width: auto;">Search</button>
+    </form>
+
+    {% if query %}
+    <div class="card">
+        <div class="card__title">Results for "{{ query }}" ({{ results|length }})</div>
+        {% if results %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Username</th>
+                        <th>Age</th>
+                        <th>Verified At</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in results %}
+                    <tr>
+                        <td><code>{{ r.user_id }}</code></td>
+                        <td>{{ r.user_name }}</td>
+                        <td>{{ r.get('age_detected', '—') }}</td>
+                        <td>{{ r.get('verified_at', r.get('signed_at', '—'))[:10] }}</td>
+                        <td><a href="/dashboard/user/{{ r.user_id }}">View</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color: var(--text-muted);">No results found.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <footer class="footer">AgeGate Verification System</footer>
+</div>
+{% endblock %}
