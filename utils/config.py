@@ -50,13 +50,19 @@ class Config:
         if not token:
             raise RuntimeError("DISCORD_TOKEN is required — set it in .env")
 
-        enc_key = os.getenv("ENCRYPTION_KEY", "")
-        if not enc_key:
-            from cryptography.fernet import Fernet
+        enc_key = os.getenv("ENCRYPTION_KEY", "").strip()
+        # Always validate the key — generate a fresh one if missing or invalid
+        from cryptography.fernet import Fernet
 
+        try:
+            if enc_key:
+                Fernet(enc_key.encode() if isinstance(enc_key, str) else enc_key)
+            else:
+                raise ValueError("empty")
+        except (ValueError, Exception):
             enc_key = Fernet.generate_key().decode()
             print(
-                "[config] WARNING: No ENCRYPTION_KEY set — generated ephemeral key. "
+                "[config] WARNING: ENCRYPTION_KEY missing or invalid — generated ephemeral key. "
                 "Temp records will be lost on restart."
             )
 
