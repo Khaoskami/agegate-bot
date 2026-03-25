@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import threading
 
 import discord
 import uvicorn
@@ -90,17 +89,18 @@ class AgeGateBot(commands.Bot):
         # Start background tasks
         self.purge_loop.start()
 
-        # Start web dashboard in a daemon thread
-        self._start_web_dashboard()
+        # Start web dashboard on the same event loop
+        await self._start_web_dashboard()
 
     async def on_ready(self) -> None:
         log.info(f"Logged in as {self.user} ({self.user.id})")
         log.info(f"Connected to {len(self.guilds)} guild(s)")
 
-        # Auto-register all guilds
+        # Auto-register all guilds and sync roles
         for guild in self.guilds:
             await self.db.register_guild(guild.id, guild.name, guild.owner_id)
-        log.info("All guilds registered")
+            await self._sync_guild_roles(guild)
+        log.info("All guilds registered and roles synced")
 
         # Set presence
         await self.change_presence(
@@ -112,8 +112,26 @@ class AgeGateBot(commands.Bot):
 
     async def on_guild_join(self, guild: discord.Guild) -> None:
         await self.db.register_guild(guild.id, guild.name, guild.owner_id)
+        await self._sync_guild_roles(guild)
         await self.db.audit("GUILD_JOINED", guild_id=guild.id, details=guild.name)
         log.info(f"Joined guild: {guild.name} ({guild.id})")
+
+    async def on_guild_role_create(self, role: discord.Role) -> None:
+        await self._sync_guild_roles(role.guild)
+
+    async def on_guild_role_delete(self, role: discord.Role) -> None:
+        await self._sync_guild_roles(role.guild)
+
+    async def on_guild_role_update(self, before: discord.Role, after: discord.Role) -> None:
+        await self._sync_guild_roles(after.guild)
+
+    async def _sync_guild_roles(self, guild: discord.Guild) -> None:
+        roles = [
+            {"role_id": r.id, "role_name": r.name, "position": r.position}
+            for r in guild.roles
+            if not r.is_default()
+        ]
+        await self.db.sync_guild_roles(guild.id, roles)
 
     @tasks.loop(minutes=30)
     async def purge_loop(self) -> None:
@@ -125,19 +143,16 @@ class AgeGateBot(commands.Bot):
     async def before_purge_loop(self) -> None:
         await self.wait_until_ready()
 
-    def _start_web_dashboard(self) -> None:
+    async def _start_web_dashboard(self) -> None:
         web_app = create_app(self.db, self.config)
-
-        def run() -> None:
-            uvicorn.run(
-                web_app,
-                host=self.config.web_host,
-                port=self.config.web_port,
-                log_level="warning",
-            )
-
-        thread = threading.Thread(target=run, daemon=True, name="agegate-web")
-        thread.start()
+        uvi_config = uvicorn.Config(
+            web_app,
+            host=self.config.web_host,
+            port=self.config.web_port,
+            log_level="warning",
+        )
+        server = uvicorn.Server(uvi_config)
+        asyncio.create_task(server.serve())
         log.info(f"Web dashboard running on {self.config.web_base_url}")
 
 

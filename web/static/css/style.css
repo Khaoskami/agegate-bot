@@ -368,6 +368,25 @@ body {
     font-size: 12px;
 }
 
+/* ── Settings ───────────────────────────────────── */
+
+.btn--save { width: auto; }
+
+.flash--success {
+    background: rgba(87,242,135,0.1);
+    border: 1px solid var(--green);
+    color: var(--green);
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+select.form-input {
+    appearance: auto;
+    cursor: pointer;
+}
+
 /* ── Responsive ─────────────────────────────────── */
 
 @media (max-width: 768px) {

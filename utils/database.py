@@ -91,6 +91,14 @@ class Database:
                 actor_id  INTEGER
             );
 
+            CREATE TABLE IF NOT EXISTS guild_roles (
+                guild_id  INTEGER NOT NULL,
+                role_id   INTEGER NOT NULL,
+                role_name TEXT NOT NULL,
+                position  INTEGER DEFAULT 0,
+                PRIMARY KEY (guild_id, role_id)
+            );
+
             CREATE INDEX IF NOT EXISTS idx_agreements_user ON agreements(user_id);
             CREATE INDEX IF NOT EXISTS idx_verifications_user ON verifications(user_id);
             CREATE INDEX IF NOT EXISTS idx_guild_members_user ON guild_members(user_id);
@@ -99,6 +107,15 @@ class Database:
             CREATE INDEX IF NOT EXISTS idx_audit_guild ON audit_log(guild_id);
             """
         )
+
+        # Migration: add verified_role_id to guild_settings if missing
+        try:
+            await self._db.execute(
+                "ALTER TABLE guild_settings ADD COLUMN verified_role_id INTEGER DEFAULT NULL"
+            )
+            await self._db.commit()
+        except Exception:
+            pass  # Column already exists
 
     # ── Agreements ────────────────────────────────────────────────────
 
@@ -215,7 +232,7 @@ class Database:
 
     async def get_guild_members(self, guild_id: int) -> list[dict]:
         cur = await self._db.execute(
-            """SELECT gm.*, v.age_detected, v.verified_at, a.agreement_id, a.signed_at AS agreement_date
+            """SELECT gm.*, v.user_name, v.age_detected, v.verified_at, a.agreement_id, a.signed_at AS agreement_date
                FROM guild_members gm
                LEFT JOIN verifications v ON gm.user_id = v.user_id
                LEFT JOIN agreements a ON gm.user_id = a.user_id
@@ -276,6 +293,38 @@ class Database:
         )
         await self._db.commit()
         return new_key
+
+    # ── Guild Roles Cache ────────────────────────────────────────────────
+
+    async def sync_guild_roles(self, guild_id: int, roles: list[dict]) -> None:
+        await self._db.execute("DELETE FROM guild_roles WHERE guild_id = ?", (guild_id,))
+        for r in roles:
+            await self._db.execute(
+                "INSERT INTO guild_roles (guild_id, role_id, role_name, position) VALUES (?, ?, ?, ?)",
+                (guild_id, r["role_id"], r["role_name"], r["position"]),
+            )
+        await self._db.commit()
+
+    async def get_guild_roles(self, guild_id: int) -> list[dict]:
+        cur = await self._db.execute(
+            "SELECT * FROM guild_roles WHERE guild_id = ? ORDER BY position DESC",
+            (guild_id,),
+        )
+        return [dict(r) for r in await cur.fetchall()]
+
+    async def set_verified_role_id(self, guild_id: int, role_id: Optional[int]) -> None:
+        await self._db.execute(
+            "UPDATE guild_settings SET verified_role_id = ? WHERE guild_id = ?",
+            (role_id, guild_id),
+        )
+        await self._db.commit()
+
+    async def get_verified_role_id(self, guild_id: int) -> Optional[int]:
+        cur = await self._db.execute(
+            "SELECT verified_role_id FROM guild_settings WHERE guild_id = ?", (guild_id,)
+        )
+        row = await cur.fetchone()
+        return row["verified_role_id"] if row else None
 
     # ── Audit Log ─────────────────────────────────────────────────────
 

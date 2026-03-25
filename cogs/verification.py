@@ -18,6 +18,16 @@ from utils import AnalysisResult, ImageAnalyzer, generate_agreement, DOCUMENT_VE
 log = logging.getLogger("agegate.verification")
 
 
+async def _get_verified_role(guild: discord.Guild, db, config) -> discord.Role | None:
+    """Look up the verified role: per-guild ID first, then fallback to global name."""
+    role_id = await db.get_verified_role_id(guild.id)
+    if role_id:
+        role = guild.get_role(role_id)
+        if role:
+            return role
+    return discord.utils.get(guild.roles, name=config.verified_role)
+
+
 class VerifyButton(discord.ui.View):
     """Persistent verification button — survives bot restarts."""
 
@@ -37,7 +47,7 @@ class VerifyButton(discord.ui.View):
         guild = interaction.guild
 
         # Check if already has verified role
-        role = discord.utils.get(guild.roles, name=config.verified_role)
+        role = await _get_verified_role(guild, db, config)
         if role and role in user.roles:
             await interaction.response.send_message(
                 "✅ You're already verified in this server!", ephemeral=True
@@ -429,7 +439,7 @@ class CrossServerView(discord.ui.View):
         # Assign role
         member = self.guild.get_member(user.id)
         if member:
-            role = discord.utils.get(self.guild.roles, name=config.verified_role)
+            role = await _get_verified_role(self.guild, db, config)
             if role:
                 try:
                     await member.add_roles(role, reason="AgeGate cross-server recognition")
@@ -617,7 +627,7 @@ class ConfirmSignView(discord.ui.View):
         # Assign role
         member = self.guild.get_member(self.user.id)
         if member:
-            role = discord.utils.get(self.guild.roles, name=config.verified_role)
+            role = await _get_verified_role(self.guild, db, config)
             if role:
                 try:
                     await member.add_roles(role, reason="AgeGate verification complete")

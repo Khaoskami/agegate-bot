@@ -7,6 +7,7 @@
         <div class="layout__nav-links">
             <span style="color: var(--text-muted); font-size: 13px;">{{ session.guild_name }}</span>
             <a href="/dashboard/search">Search</a>
+            {% if not session.get('is_master') %}<a href="/dashboard/settings">Settings</a>{% endif %}
             <a href="/logout">Logout</a>
         </div>
     </nav>
@@ -68,7 +69,7 @@
                     {% for m in members %}
                     <tr>
                         <td><code>{{ m.user_id }}</code></td>
-                        <td>{{ m.guild_name }}</td>
+                        <td>{{ m.user_name or '—' }}</td>
                         <td>{{ m.age_detected or '—' }}</td>
                         <td>{{ m.verified_at[:10] if m.verified_at else '—' }}</td>
                         <td>

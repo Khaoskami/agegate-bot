@@ -85,7 +85,7 @@ class Config:
             max_attempts=int(os.getenv("MAX_ATTEMPTS", "3")),
             cooldown_minutes=int(os.getenv("COOLDOWN_MINUTES", "10")),
             web_host=os.getenv("WEB_HOST", "0.0.0.0"),
-            web_port=int(os.getenv("WEB_PORT", "8080")),
+            web_port=int(os.getenv("WEB_PORT", os.getenv("PORT", "8080"))),
             web_secret=web_secret,
             web_base_url=os.getenv("WEB_BASE_URL", "http://localhost:8080"),
             api_master_key=os.getenv("API_MASTER_KEY", ""),

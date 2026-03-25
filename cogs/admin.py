@@ -9,6 +9,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from cogs.verification import _get_verified_role
+
 
 class AdminCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
@@ -225,7 +227,7 @@ class AdminCog(commands.Cog):
         # Remove role
         member = interaction.guild.get_member(user.id)
         if member:
-            role = discord.utils.get(interaction.guild.roles, name=config.verified_role)
+            role = await _get_verified_role(interaction.guild, db, config)
             if role and role in member.roles:
                 try:
                     await member.remove_roles(role, reason="AgeGate unverify")
