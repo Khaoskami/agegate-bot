@@ -33,21 +33,21 @@ class AgeGateBot(commands.Bot):
             help_command=None,
         )
 
-        self.config = config
-        self.db = Database()
-        self.analyzer = ImageAnalyzer(
+        self.app_config = config
+        self.database = Database(encryption_key=config.encryption_key)
+        self.image_analyzer = ImageAnalyzer(
             tamper_threshold=config.tamper_threshold,
             ocr_confidence=config.ocr_confidence,
             min_age=config.min_age,
         )
-        self.storage = StorageManager(
+        self.storage_manager = StorageManager(
             encryption_key=config.encryption_key,
             retention_hours=config.retention_hours,
         )
 
     async def setup_hook(self) -> None:
         # Connect database
-        await self.db.connect()
+        await self.database.connect()
         log.info("Database connected")
 
         # Load cogs
@@ -71,7 +71,7 @@ class AgeGateBot(commands.Bot):
 
         # Auto-register all guilds
         for guild in self.guilds:
-            await self.db.register_guild(guild.id, guild.name, guild.owner_id)
+            await self.database.register_guild(guild.id, guild.name, guild.owner_id)
         log.info("All guilds registered")
 
         # Set presence
@@ -83,13 +83,13 @@ class AgeGateBot(commands.Bot):
         )
 
     async def on_guild_join(self, guild: discord.Guild) -> None:
-        await self.db.register_guild(guild.id, guild.name, guild.owner_id)
-        await self.db.audit("GUILD_JOINED", guild_id=guild.id, details=guild.name)
+        await self.database.register_guild(guild.id, guild.name, guild.owner_id)
+        await self.database.audit("GUILD_JOINED", guild_id=guild.id, details=guild.name)
         log.info(f"Joined guild: {guild.name} ({guild.id})")
 
     @tasks.loop(minutes=30)
     async def purge_loop(self) -> None:
-        count = self.storage.purge_expired()
+        count = self.storage_manager.purge_expired()
         if count > 0:
             log.info(f"Purged {count} expired temp records")
 
@@ -98,19 +98,23 @@ class AgeGateBot(commands.Bot):
         await self.wait_until_ready()
 
     def _start_web_dashboard(self) -> None:
-        web_app = create_app(self.db, self.config)
+        web_app = create_app(
+            self.database,
+            secret_key=self.app_config.web_secret,
+            master_api_key=self.app_config.api_master_key,
+        )
 
         def run() -> None:
             uvicorn.run(
                 web_app,
-                host=self.config.web_host,
-                port=self.config.web_port,
+                host=self.app_config.web_host,
+                port=self.app_config.web_port,
                 log_level="warning",
             )
 
         thread = threading.Thread(target=run, daemon=True, name="agegate-web")
         thread.start()
-        log.info(f"Web dashboard running on {self.config.web_base_url}")
+        log.info(f"Web dashboard running on {self.app_config.web_base_url}")
 
 
 def main() -> None:

@@ -18,8 +18,10 @@ from starlette.middleware.cors import CORSMiddleware
 WEB_DIR = os.path.dirname(__file__)
 
 
-def create_app(db, config) -> FastAPI:
+def create_app(database, secret_key: str = "", master_api_key: str = "") -> FastAPI:
     app = FastAPI(title="AgeGate Dashboard", docs_url=None, redoc_url=None)
+
+    db = database
 
     # ── Rate Limiting ─────────────────────────────────────────────
     limiter = Limiter(key_func=get_remote_address)
@@ -27,10 +29,9 @@ def create_app(db, config) -> FastAPI:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
     # ── CORS ──────────────────────────────────────────────────────
-    allowed_origins = [config.web_base_url]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=allowed_origins,
+        allow_origins=["*"],
         allow_credentials=True,
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
@@ -41,11 +42,9 @@ def create_app(db, config) -> FastAPI:
     templates = Jinja2Templates(directory=os.path.join(WEB_DIR, "templates"))
 
     # ── Session Helpers ───────────────────────────────────────────
-    serializer = URLSafeTimedSerializer(config.web_secret)
+    serializer = URLSafeTimedSerializer(secret_key or "fallback-secret")
     COOKIE_NAME = "agegate_session"
     COOKIE_MAX_AGE = 86400  # 24h
-
-    is_https = config.web_base_url.startswith("https")
 
     def set_session(response: Response, data: dict) -> None:
         token = serializer.dumps(data)
@@ -54,7 +53,6 @@ def create_app(db, config) -> FastAPI:
             token,
             max_age=COOKIE_MAX_AGE,
             httponly=True,
-            secure=is_https,
             samesite="lax",
         )
 
@@ -105,7 +103,7 @@ def create_app(db, config) -> FastAPI:
             )
 
         # Check master key
-        if config.api_master_key and api_key == config.api_master_key:
+        if master_api_key and api_key == master_api_key:
             response = RedirectResponse("/dashboard", status_code=303)
             set_session(response, {"guild_id": 0, "guild_name": "Master Access", "is_master": True})
             return response
@@ -152,7 +150,6 @@ def create_app(db, config) -> FastAPI:
                 "stats": stats,
                 "members": members,
                 "audit": audit_entries,
-                "base_url": config.web_base_url,
             },
         )
 
@@ -205,7 +202,7 @@ def create_app(db, config) -> FastAPI:
 
     async def api_auth(request: Request) -> dict:
         api_key = request.headers.get("X-API-Key", "")
-        if config.api_master_key and api_key == config.api_master_key:
+        if master_api_key and api_key == master_api_key:
             return {"guild_id": 0, "is_master": True}
         guild = await db.get_guild_by_api_key(api_key)
         if not guild:

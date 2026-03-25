@@ -22,14 +22,14 @@ class VerifyButton(discord.ui.View):
         super().__init__(timeout=None)
 
     @discord.ui.button(
-        label="🪪 Verify My Age",
+        label="\U0001faaa Verify My Age",
         style=discord.ButtonStyle.green,
         custom_id="agegate:verify_start",
     )
     async def verify_start(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         bot = interaction.client
-        db = bot.db
-        config = bot.config
+        db = bot.database
+        config = bot.app_config
         user = interaction.user
         guild = interaction.guild
 
@@ -37,7 +37,7 @@ class VerifyButton(discord.ui.View):
         role = discord.utils.get(guild.roles, name=config.verified_role)
         if role and role in user.roles:
             await interaction.response.send_message(
-                "✅ You're already verified in this server!", ephemeral=True
+                "\u2705 You're already verified in this server!", ephemeral=True
             )
             return
 
@@ -45,7 +45,7 @@ class VerifyButton(discord.ui.View):
         attempts = await db.count_recent_attempts(user.id)
         if attempts >= config.max_attempts:
             await interaction.response.send_message(
-                f"⏳ You've used all {config.max_attempts} verification attempts for today. "
+                f"\u23f3 You've used all {config.max_attempts} verification attempts for today. "
                 "Please try again in 24 hours.",
                 ephemeral=True,
             )
@@ -55,23 +55,23 @@ class VerifyButton(discord.ui.View):
 
         # Cross-server recognition check
         if await db.is_fully_cleared(user.id):
-            await interaction.response.send_message("📩 Check your DMs!", ephemeral=True)
+            await interaction.response.send_message("\U0001f4e9 Check your DMs!", ephemeral=True)
             await self._cross_server_flow(user, guild, bot)
             return
 
         # New verification
-        await interaction.response.send_message("📩 Check your DMs!", ephemeral=True)
+        await interaction.response.send_message("\U0001f4e9 Check your DMs!", ephemeral=True)
         await self._verification_flow(user, guild, bot, remaining)
 
     async def _cross_server_flow(
         self, user: discord.User, guild: discord.Guild, bot: commands.Bot
     ) -> None:
-        db = bot.db
+        db = bot.database
         agreement = await db.get_agreement_by_user(user.id)
         verification = await db.get_verification(user.id)
 
         embed = discord.Embed(
-            title="🔗 Existing Verification Found",
+            title="\U0001f517 Existing Verification Found",
             description=(
                 f"You've already been verified and signed an agreement.\n\n"
                 f"**Agreement ID:** `{agreement['agreement_id']}`\n"
@@ -96,10 +96,10 @@ class VerifyButton(discord.ui.View):
         bot: commands.Bot,
         remaining: int,
     ) -> None:
-        config = bot.config
-        db = bot.db
-        analyzer = bot.analyzer
-        storage = bot.storage
+        config = bot.app_config
+        db = bot.database
+        analyzer = bot.image_analyzer
+        storage = bot.storage_manager
 
         try:
             dm = await user.create_dm()
@@ -110,7 +110,7 @@ class VerifyButton(discord.ui.View):
 
         # Embed 1 — Context
         ctx_embed = discord.Embed(
-            title="🔒 Age Verification",
+            title="\U0001f512 Age Verification",
             description=(
                 f"**Server:** {guild.name}\n"
                 f"**Attempts remaining:** {remaining}\n\n"
@@ -121,55 +121,55 @@ class VerifyButton(discord.ui.View):
 
         # Embed 2 — Full Guide
         guide_embed = discord.Embed(
-            title="📋 ID Verification Guide",
+            title="\U0001f4cb ID Verification Guide",
             color=0x5865F2,
         )
         guide_embed.add_field(
-            name="📄 ID Requirements",
+            name="\U0001f4c4 ID Requirements",
             value=(
-                "• Government-issued photo ID (passport, driver's license, national ID)\n"
-                "• You may cover personal info EXCEPT: date of birth and expiry date\n"
-                "• Student IDs, membership cards, and gym cards are NOT accepted"
+                "\u2022 Government-issued photo ID (passport, driver's license, national ID)\n"
+                "\u2022 You may cover personal info EXCEPT: date of birth and expiry date\n"
+                "\u2022 Student IDs, membership cards, and gym cards are NOT accepted"
             ),
             inline=False,
         )
         guide_embed.add_field(
-            name="✍️ Handwritten Note",
+            name="\u270d\ufe0f Handwritten Note",
             value=(
                 "Write the following on a piece of paper:\n"
-                f"• Your Discord username: **{user.name}**\n"
-                f"• Today's date: **{today}**"
+                f"\u2022 Your Discord username: **{user.name}**\n"
+                f"\u2022 Today's date: **{today}**"
             ),
             inline=False,
         )
         guide_embed.add_field(
-            name="🤚 Hand Requirement",
-            value="Hold your ID and the handwritten note in your hand — the photo must show your hand holding both items.",
+            name="\U0001f91a Hand Requirement",
+            value="Hold your ID and the handwritten note in your hand \u2014 the photo must show your hand holding both items.",
             inline=False,
         )
         guide_embed.add_field(
-            name="📸 Photo Tips",
+            name="\U0001f4f8 Photo Tips",
             value=(
-                "• Good lighting, flat angle\n"
-                "• All text must be readable\n"
-                "• PNG, JPG, or WebP only (max 15 MB)\n"
-                "• No filters, no editing"
+                "\u2022 Good lighting, flat angle\n"
+                "\u2022 All text must be readable\n"
+                "\u2022 PNG, JPG, or WebP only (max 15 MB)\n"
+                "\u2022 No filters, no editing"
             ),
             inline=False,
         )
         guide_embed.add_field(
-            name="🔐 Privacy",
+            name="\U0001f510 Privacy",
             value=(
-                "• Your image is analyzed in memory only — it is **never stored**\n"
-                "• Analysis scores are encrypted and auto-deleted after 24 hours\n"
-                "• Only your verification status and consent agreement are kept permanently"
+                "\u2022 Your image is analyzed in memory only \u2014 it is **never stored**\n"
+                "\u2022 Analysis scores are encrypted and auto-deleted after 24 hours\n"
+                "\u2022 Only your verification status and consent agreement are kept permanently"
             ),
             inline=False,
         )
 
         # Embed 3 — Quick Summary
         summary_embed = discord.Embed(
-            title="📝 Quick Summary — Write This on Paper",
+            title="\U0001f4dd Quick Summary \u2014 Write This on Paper",
             description=f"```\n{user.name}\n{today}\n```\nThen hold it with your government ID and take a photo.",
             color=0x57F287,
         )
@@ -185,7 +185,7 @@ class VerifyButton(discord.ui.View):
         except asyncio.TimeoutError:
             await dm.send(
                 embed=discord.Embed(
-                    title="⏰ Verification Timed Out",
+                    title="\u23f0 Verification Timed Out",
                     description="You didn't upload an image within 10 minutes. Click the verify button again to restart.",
                     color=0xED4245,
                 )
@@ -199,7 +199,7 @@ class VerifyButton(discord.ui.View):
         if attachment.content_type not in valid_types:
             await dm.send(
                 embed=discord.Embed(
-                    title="❌ Invalid File Type",
+                    title="\u274c Invalid File Type",
                     description=f"Only PNG, JPG, and WebP are accepted. You sent: `{attachment.content_type}`",
                     color=0xED4245,
                 )
@@ -210,7 +210,7 @@ class VerifyButton(discord.ui.View):
         if attachment.size > 15 * 1024 * 1024:
             await dm.send(
                 embed=discord.Embed(
-                    title="❌ File Too Large",
+                    title="\u274c File Too Large",
                     description="Maximum file size is 15 MB.",
                     color=0xED4245,
                 )
@@ -220,15 +220,15 @@ class VerifyButton(discord.ui.View):
 
         # Processing embed
         proc_embed = discord.Embed(
-            title="⏳ Analyzing Your Submission…",
+            title="\u23f3 Analyzing Your Submission\u2026",
             description=(
                 "Running checks:\n"
-                "• Resolution validation\n"
-                "• Image integrity (EXIF, ELA, edge, noise)\n"
-                "• Hand/skin detection\n"
-                "• OCR text extraction\n"
-                "• Username + date verification\n"
-                "• Document type + DOB + age check"
+                "\u2022 Resolution validation\n"
+                "\u2022 Image integrity (EXIF, ELA, edge, noise)\n"
+                "\u2022 Hand/skin detection\n"
+                "\u2022 OCR text extraction\n"
+                "\u2022 Username + date verification\n"
+                "\u2022 Document type + DOB + age check"
             ),
             color=0xFEE75C,
         )
@@ -244,12 +244,12 @@ class VerifyButton(discord.ui.View):
         if not result.passed:
             # Rejection
             fail_embed = discord.Embed(
-                title="❌ Verification Failed",
+                title="\u274c Verification Failed",
                 description=result.rejection_reason,
                 color=0xED4245,
             )
             checks_str = "\n".join(
-                f"{'✅' if v else '❌'} {k.replace('_', ' ').title()}"
+                ("\u2705" if v else "\u274c") + f" {k.replace('_', ' ').title()}"
                 for k, v in result.checks.items()
                 if v is not None
             )
@@ -274,7 +274,6 @@ class VerifyButton(discord.ui.View):
         # Passed — save to permanent DB
         vid = await db.save_verification(
             user_id=user.id,
-            user_name=user.name,
             age_detected=result.age_detected,
             dob_extracted=result.dob_extracted,
             tamper_score=result.tamper_score,
@@ -298,12 +297,12 @@ class VerifyButton(discord.ui.View):
 
         # Success embed
         pass_embed = discord.Embed(
-            title="✅ ID Verification Passed",
+            title="\u2705 ID Verification Passed",
             description="Your ID has been verified. Next step: sign the consent agreement.",
             color=0x57F287,
         )
         checks_str = "\n".join(
-            f"{'✅' if v else '❌'} {k.replace('_', ' ').title()}"
+            ("\u2705" if v else "\u274c") + f" {k.replace('_', ' ').title()}"
             for k, v in result.checks.items()
             if v is not None
         )
@@ -330,7 +329,7 @@ class VerifyButton(discord.ui.View):
         bot: commands.Bot,
         result: AnalysisResult,
     ) -> None:
-        config = bot.config
+        config = bot.app_config
         doc_text, doc_hash, version = generate_agreement(
             user_name=user.name,
             user_id=user.id,
@@ -342,7 +341,7 @@ class VerifyButton(discord.ui.View):
 
         # Summary embed
         summary = discord.Embed(
-            title="📜 Consent Agreement",
+            title="\U0001f4dc Consent Agreement",
             description=(
                 "Before your verification is finalized, you must read and sign the following agreement.\n\n"
                 "**Key Points:**\n"
@@ -355,7 +354,7 @@ class VerifyButton(discord.ui.View):
             ),
             color=0xFEE75C,
         )
-        summary.set_footer(text=f"Document Version: {version} | Hash: {doc_hash[:16]}…")
+        summary.set_footer(text=f"Document Version: {version} | Hash: {doc_hash[:16]}\u2026")
         await dm.send(embed=summary)
 
         # Paginated document view
@@ -379,7 +378,7 @@ class VerifyButton(discord.ui.View):
 
         color = 0x57F287 if passed else 0xED4245
         embed = discord.Embed(
-            title=f"{'✅ Verification Passed' if passed else '❌ Verification Failed'}",
+            title=("\u2705 Verification Passed" if passed else "\u274c Verification Failed"),
             color=color,
             timestamp=datetime.now(timezone.utc),
         )
@@ -391,14 +390,14 @@ class VerifyButton(discord.ui.View):
         embed.add_field(name="Skin Coverage", value=f"{result.skin_fraction:.1%}", inline=True)
 
         checks_str = " | ".join(
-            f"{'✅' if v else '❌'}{k}" for k, v in result.checks.items() if v is not None
+            ("\u2705" if v else "\u274c") + k for k, v in result.checks.items() if v is not None
         )
         embed.add_field(name="Checks", value=checks_str or "N/A", inline=False)
 
         if result.flags:
             embed.add_field(name="Flags", value=", ".join(result.flags), inline=False)
         if result.image_hash:
-            embed.add_field(name="Image Hash", value=f"`{result.image_hash[:24]}…`", inline=False)
+            embed.add_field(name="Image Hash", value=f"`{result.image_hash[:24]}\u2026`", inline=False)
         if agreement_id:
             embed.add_field(name="Agreement", value=f"`{agreement_id}`", inline=True)
 
@@ -413,11 +412,11 @@ class CrossServerView(discord.ui.View):
         super().__init__(timeout=300)
         self.guild = guild
 
-    @discord.ui.button(label="✅ Yes — Apply My Verification", style=discord.ButtonStyle.green)
+    @discord.ui.button(label="\u2705 Yes \u2014 Apply My Verification", style=discord.ButtonStyle.green)
     async def accept(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         bot = interaction.client
-        db = bot.db
-        config = bot.config
+        db = bot.database
+        config = bot.app_config
         user = interaction.user
 
         await db.register_guild_member(user.id, self.guild.id, self.guild.name)
@@ -434,7 +433,7 @@ class CrossServerView(discord.ui.View):
                     pass
 
         embed = discord.Embed(
-            title="✅ Verification Applied",
+            title="\u2705 Verification Applied",
             description=f"Your verified status has been applied to **{self.guild.name}**.",
             color=0x57F287,
         )
@@ -444,8 +443,8 @@ class CrossServerView(discord.ui.View):
         log_ch = discord.utils.get(self.guild.text_channels, name=config.log_channel)
         if log_ch:
             log_embed = discord.Embed(
-                title="🔗 Cross-Server Verification Applied",
-                description=f"{user.mention} (`{user.id}`) — existing verification recognized.",
+                title="\U0001f517 Cross-Server Verification Applied",
+                description=f"{user.mention} (`{user.id}`) \u2014 existing verification recognized.",
                 color=0x5865F2,
                 timestamp=datetime.now(timezone.utc),
             )
@@ -456,10 +455,10 @@ class CrossServerView(discord.ui.View):
 
         self.stop()
 
-    @discord.ui.button(label="No — Verify Fresh", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="No \u2014 Verify Fresh", style=discord.ButtonStyle.secondary)
     async def decline(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         embed = discord.Embed(
-            title="🔄 Starting Fresh Verification",
+            title="\U0001f504 Starting Fresh Verification",
             description="Click the verify button in the server to start a new verification.",
             color=0x2B2D31,
         )
@@ -487,7 +486,7 @@ def _paginate_document(text: str, max_chars: int = 3800) -> list[str]:
 
 def _page_embed(pages: list[str], index: int, total: int) -> discord.Embed:
     embed = discord.Embed(
-        title=f"📜 Consent Agreement — Page {index + 1}/{total}",
+        title=f"\U0001f4dc Consent Agreement \u2014 Page {index + 1}/{total}",
         description=f"```\n{pages[index][:4000]}\n```",
         color=0x2B2D31,
     )
@@ -521,7 +520,7 @@ class LegalPaginatorView(discord.ui.View):
         self.next_btn.disabled = self.index >= len(self.pages) - 1
         self.sign_btn.disabled = self.index < len(self.pages) - 1
 
-    @discord.ui.button(label="◀ Previous", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="\u25c0 Previous", style=discord.ButtonStyle.secondary)
     async def prev_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         self.index = max(0, self.index - 1)
         self._update_buttons()
@@ -529,7 +528,7 @@ class LegalPaginatorView(discord.ui.View):
             embed=_page_embed(self.pages, self.index, len(self.pages)), view=self
         )
 
-    @discord.ui.button(label="Next ▶", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Next \u25b6", style=discord.ButtonStyle.secondary)
     async def next_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         self.index = min(len(self.pages) - 1, self.index + 1)
         self._update_buttons()
@@ -537,19 +536,19 @@ class LegalPaginatorView(discord.ui.View):
             embed=_page_embed(self.pages, self.index, len(self.pages)), view=self
         )
 
-    @discord.ui.button(label="✍️ I Agree — Sign Document", style=discord.ButtonStyle.green)
+    @discord.ui.button(label="\u270d\ufe0f I Agree \u2014 Sign Document", style=discord.ButtonStyle.green)
     async def sign_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         # Second confirmation
         confirm_embed = discord.Embed(
-            title="⚠️ Final Confirmation",
+            title="\u26a0\ufe0f Final Confirmation",
             description=(
                 "**Are you absolutely sure you want to sign this agreement?**\n\n"
                 "By signing, you confirm:\n"
-                "• You are at least 18 years old\n"
-                "• The ID you submitted is genuine and yours\n"
-                "• You consent to cross-server verification sharing\n"
-                "• You understand this is legally binding\n\n"
-                f"**Document Hash:** `{self.doc_hash[:32]}…`\n"
+                "\u2022 You are at least 18 years old\n"
+                "\u2022 The ID you submitted is genuine and yours\n"
+                "\u2022 You consent to cross-server verification sharing\n"
+                "\u2022 You understand this is legally binding\n\n"
+                f"**Document Hash:** `{self.doc_hash[:32]}\u2026`\n"
                 f"**Version:** {self.version}"
             ),
             color=0xFEE75C,
@@ -563,7 +562,7 @@ class LegalPaginatorView(discord.ui.View):
     @discord.ui.button(label="Cancel", style=discord.ButtonStyle.danger)
     async def cancel_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         embed = discord.Embed(
-            title="❌ Cancelled",
+            title="\u274c Cancelled",
             description="Verification cancelled. You can try again by clicking the verify button.",
             color=0xED4245,
         )
@@ -589,14 +588,13 @@ class ConfirmSignView(discord.ui.View):
         self.user = user
         self.bot = bot
 
-    @discord.ui.button(label="✅ Yes, I'm Sure — Sign Now", style=discord.ButtonStyle.green)
+    @discord.ui.button(label="\u2705 Yes, I'm Sure \u2014 Sign Now", style=discord.ButtonStyle.green)
     async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        db = self.bot.db
-        config = self.bot.config
+        db = self.bot.database
+        config = self.bot.app_config
 
         agreement_id = await db.save_agreement(
             user_id=self.user.id,
-            user_name=self.user.name,
             document_text=self.doc_text,
             document_hash=self.doc_hash,
             version=self.version,
@@ -622,11 +620,11 @@ class ConfirmSignView(discord.ui.View):
                     pass
 
         embed = discord.Embed(
-            title="✅ Agreement Signed Successfully",
+            title="\u2705 Agreement Signed Successfully",
             description=(
                 f"**Agreement ID:** `{agreement_id}`\n"
                 f"**Signed:** {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}\n\n"
-                "🔗 Your verification is now recognized across all servers using AgeGate. "
+                "\U0001f517 Your verification is now recognized across all servers using AgeGate. "
                 "You won't need to verify again."
             ),
             color=0x57F287,
@@ -638,7 +636,7 @@ class ConfirmSignView(discord.ui.View):
         if log_ch:
             verification = await db.get_verification(self.user.id)
             log_embed = discord.Embed(
-                title="✅ Verification Complete",
+                title="\u2705 Verification Complete",
                 description=f"{self.user.mention} (`{self.user.id}`) has been verified and signed agreement `{agreement_id}`.",
                 color=0x57F287,
                 timestamp=datetime.now(timezone.utc),
@@ -656,7 +654,7 @@ class ConfirmSignView(discord.ui.View):
     @discord.ui.button(label="No, Go Back", style=discord.ButtonStyle.secondary)
     async def go_back(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         embed = discord.Embed(
-            title="↩️ Signing Cancelled",
+            title="\u21a9\ufe0f Signing Cancelled",
             description="You can restart the process by clicking the verify button in the server.",
             color=0x2B2D31,
         )
@@ -676,24 +674,26 @@ class VerificationCog(commands.Cog):
     @app_commands.command(name="setup-verify", description="Deploy the age verification panel in this channel")
     @app_commands.checks.has_permissions(administrator=True)
     async def setup_verify(self, interaction: discord.Interaction) -> None:
-        config = self.bot.config
-        db = self.bot.db
+        await interaction.response.defer(ephemeral=True)
+
+        config = self.bot.app_config
+        db = self.bot.database
 
         # Register guild
         await db.register_guild(interaction.guild.id, interaction.guild.name, interaction.guild.owner_id)
 
         embed = discord.Embed(
-            title="🔒 Age Verification Required",
+            title="\U0001f512 Age Verification Required",
             description=(
                 "This server requires age verification to access certain channels.\n\n"
                 "**How it works:**\n"
-                "1️⃣ Click the button below to start\n"
-                "2️⃣ Follow the instructions in your DMs\n"
-                "3️⃣ Upload a photo of your government ID with a handwritten note\n"
-                "4️⃣ Our system analyzes the photo automatically (never stored)\n"
-                "5️⃣ Read and sign the consent agreement\n\n"
-                "🔗 **Already verified on another server?** Your verification will be recognized automatically — no need to re-verify!\n\n"
-                "🔐 **Privacy:** Your ID image is analyzed in memory only and immediately destroyed. "
+                "1\ufe0f\u20e3 Click the button below to start\n"
+                "2\ufe0f\u20e3 Follow the instructions in your DMs\n"
+                "3\ufe0f\u20e3 Upload a photo of your government ID with a handwritten note\n"
+                "4\ufe0f\u20e3 Our system analyzes the photo automatically (never stored)\n"
+                "5\ufe0f\u20e3 Read and sign the consent agreement\n\n"
+                "\U0001f517 **Already verified on another server?** Your verification will be recognized automatically \u2014 no need to re-verify!\n\n"
+                "\U0001f510 **Privacy:** Your ID image is analyzed in memory only and immediately destroyed. "
                 "No human ever sees your photo. Only your verification status and consent agreement are kept."
             ),
             color=0x2B2D31,
@@ -701,7 +701,7 @@ class VerificationCog(commands.Cog):
         embed.set_footer(text="AgeGate Verification System")
 
         await interaction.channel.send(embed=embed, view=VerifyButton())
-        await interaction.response.send_message("✅ Verification panel deployed!", ephemeral=True)
+        await interaction.followup.send("\u2705 Verification panel deployed!")
 
         await db.audit("PANEL_DEPLOYED", guild_id=interaction.guild.id, actor_id=interaction.user.id)
 
