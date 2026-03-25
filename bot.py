@@ -8,6 +8,7 @@ import threading
 
 import discord
 import uvicorn
+from discord import app_commands
 from discord.ext import commands, tasks
 
 from utils import Config, Database, ImageAnalyzer, StorageManager
@@ -58,6 +59,33 @@ class AgeGateBot(commands.Bot):
         # Sync slash commands
         await self.tree.sync()
         log.info("Commands synced")
+
+        # Global error handler for slash commands
+        @self.tree.error
+        async def on_app_command_error(
+            interaction: discord.Interaction, error: app_commands.AppCommandError
+        ) -> None:
+            if isinstance(error, app_commands.MissingPermissions):
+                msg = "❌ You don't have permission to use this command."
+            elif isinstance(error, app_commands.CommandOnCooldown):
+                msg = f"⏳ This command is on cooldown. Try again in {error.retry_after:.0f}s."
+            else:
+                log.exception(
+                    "Unhandled app command error in /%s",
+                    interaction.command.name if interaction.command else "unknown",
+                    exc_info=error,
+                )
+                msg = "❌ An unexpected error occurred."
+
+            try:
+                if interaction.response.is_expired():
+                    return
+                if not interaction.response.is_done():
+                    await interaction.response.send_message(msg, ephemeral=True)
+                else:
+                    await interaction.followup.send(msg, ephemeral=True)
+            except discord.HTTPException:
+                pass
 
         # Start background tasks
         self.purge_loop.start()

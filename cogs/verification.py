@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import logging
 import traceback
 from datetime import date, datetime, timezone
 from typing import Optional
@@ -13,6 +14,8 @@ from discord import app_commands
 from discord.ext import commands
 
 from utils import AnalysisResult, ImageAnalyzer, generate_agreement, DOCUMENT_VERSION
+
+log = logging.getLogger("agegate.verification")
 
 
 class VerifyButton(discord.ui.View):
@@ -676,34 +679,49 @@ class VerificationCog(commands.Cog):
     @app_commands.command(name="setup-verify", description="Deploy the age verification panel in this channel")
     @app_commands.checks.has_permissions(administrator=True)
     async def setup_verify(self, interaction: discord.Interaction) -> None:
-        config = self.bot.config
-        db = self.bot.db
+        await interaction.response.defer(ephemeral=True)
 
-        # Register guild
-        await db.register_guild(interaction.guild.id, interaction.guild.name, interaction.guild.owner_id)
+        try:
+            config = self.bot.config
+            db = self.bot.db
 
-        embed = discord.Embed(
-            title="🔒 Age Verification Required",
-            description=(
-                "This server requires age verification to access certain channels.\n\n"
-                "**How it works:**\n"
-                "1️⃣ Click the button below to start\n"
-                "2️⃣ Follow the instructions in your DMs\n"
-                "3️⃣ Upload a photo of your government ID with a handwritten note\n"
-                "4️⃣ Our system analyzes the photo automatically (never stored)\n"
-                "5️⃣ Read and sign the consent agreement\n\n"
-                "🔗 **Already verified on another server?** Your verification will be recognized automatically — no need to re-verify!\n\n"
-                "🔐 **Privacy:** Your ID image is analyzed in memory only and immediately destroyed. "
-                "No human ever sees your photo. Only your verification status and consent agreement are kept."
-            ),
-            color=0x2B2D31,
-        )
-        embed.set_footer(text="AgeGate Verification System")
+            # Register guild
+            await db.register_guild(interaction.guild.id, interaction.guild.name, interaction.guild.owner_id)
 
-        await interaction.channel.send(embed=embed, view=VerifyButton())
-        await interaction.response.send_message("✅ Verification panel deployed!", ephemeral=True)
+            embed = discord.Embed(
+                title="🔒 Age Verification Required",
+                description=(
+                    "This server requires age verification to access certain channels.\n\n"
+                    "**How it works:**\n"
+                    "1️⃣ Click the button below to start\n"
+                    "2️⃣ Follow the instructions in your DMs\n"
+                    "3️⃣ Upload a photo of your government ID with a handwritten note\n"
+                    "4️⃣ Our system analyzes the photo automatically (never stored)\n"
+                    "5️⃣ Read and sign the consent agreement\n\n"
+                    "🔗 **Already verified on another server?** Your verification will be recognized automatically — no need to re-verify!\n\n"
+                    "🔐 **Privacy:** Your ID image is analyzed in memory only and immediately destroyed. "
+                    "No human ever sees your photo. Only your verification status and consent agreement are kept."
+                ),
+                color=0x2B2D31,
+            )
+            embed.set_footer(text="AgeGate Verification System")
 
-        await db.audit("PANEL_DEPLOYED", guild_id=interaction.guild.id, actor_id=interaction.user.id)
+            await interaction.channel.send(embed=embed, view=VerifyButton())
+            await interaction.followup.send("✅ Verification panel deployed!", ephemeral=True)
+
+            await db.audit("PANEL_DEPLOYED", guild_id=interaction.guild.id, actor_id=interaction.user.id)
+
+        except discord.Forbidden:
+            await interaction.followup.send(
+                "❌ I don't have permission to send messages in this channel.",
+                ephemeral=True,
+            )
+        except Exception as e:
+            log.exception("setup-verify failed")
+            await interaction.followup.send(
+                "❌ Something went wrong deploying the panel. Check bot permissions and try again.",
+                ephemeral=True,
+            )
 
 
 async def setup(bot: commands.Bot) -> None:
