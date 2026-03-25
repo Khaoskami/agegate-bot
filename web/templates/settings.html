@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Settings — AgeGate{% endblock %}
+{% block body %}
+<div class="layout">
+    <nav class="layout__nav">
+        <a href="/dashboard" class="layout__nav-brand">🔒 AgeGate</a>
+        <div class="layout__nav-links">
+            <span style="color: var(--text-muted); font-size: 13px;">{{ session.guild_name }}</span>
+            <a href="/dashboard/search">Search</a>
+            <a href="/dashboard/settings" style="color: var(--text-primary);">Settings</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+
+    {% if success %}
+    <div class="flash--success">Settings saved successfully.</div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card__title">Guild Settings</div>
+
+        <form method="POST" action="/dashboard/settings">
+            <div class="form-group">
+                <label for="verified_role_id">Verified Role</label>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+                    Select the role to assign when a member passes age verification.
+                </p>
+                <select id="verified_role_id" name="verified_role_id" class="form-input">
+                    <option value="">— None (use default) —</option>
+                    {% for role in roles %}
+                    <option value="{{ role.role_id }}" {% if current_role_id == role.role_id %}selected{% endif %}>
+                        {{ role.role_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--save">Save Settings</button>
+        </form>
+    </div>
+
+    <footer class="footer">AgeGate Verification System</footer>
+</div>
+{% endblock %}

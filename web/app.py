@@ -201,6 +201,44 @@ def create_app(db, config) -> FastAPI:
             {"request": request, "session": session, "agreement": agreement},
         )
 
+    # ── Settings ────────────────────────────────────────────────────
+
+    @app.get("/dashboard/settings", response_class=HTMLResponse)
+    async def settings_page(request: Request):
+        session = get_session_guild(request)
+        if session.get("is_master"):
+            return RedirectResponse("/dashboard")
+        guild_id = session["guild_id"]
+        roles = await db.get_guild_roles(guild_id)
+        current_role_id = await db.get_verified_role_id(guild_id)
+        return templates.TemplateResponse(
+            "settings.html",
+            {
+                "request": request,
+                "session": session,
+                "roles": roles,
+                "current_role_id": current_role_id,
+                "success": request.query_params.get("saved"),
+            },
+        )
+
+    @app.post("/dashboard/settings")
+    @limiter.limit("10/minute")
+    async def save_settings(request: Request):
+        session = get_session_guild(request)
+        if session.get("is_master"):
+            raise HTTPException(status_code=403)
+        guild_id = session["guild_id"]
+        form = await request.form()
+        role_id_str = form.get("verified_role_id", "").strip()
+        if role_id_str:
+            await db.set_verified_role_id(guild_id, int(role_id_str))
+            await db.audit("SETTINGS_UPDATED", guild_id=guild_id, details=f"verified_role_id={role_id_str}")
+        else:
+            await db.set_verified_role_id(guild_id, None)
+            await db.audit("SETTINGS_UPDATED", guild_id=guild_id, details="verified_role_id=None")
+        return RedirectResponse("/dashboard/settings?saved=1", status_code=303)
+
     # ── JSON API ──────────────────────────────────────────────────
 
     async def api_auth(request: Request) -> dict:
